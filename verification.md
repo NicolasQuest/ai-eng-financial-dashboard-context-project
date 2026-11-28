@@ -1,6 +1,6 @@
 # Archivo de verificacion del agente
 
-## Mapeador de datos del proyecto
+## Fase I — Mapeador de datos del proyecto
   - ***Estructura***
         ai-eng-financial-dashboard-context-project/
             │
@@ -137,7 +137,7 @@
         | `frontend/src/lib/financial-utils.test.ts` | `vitest` | **5 tests:** KPIs, monthly data, formatos. | 
 ---   
 
-## Resumen del proyecto 
+## Fase II — Resumen del proyecto
 
 ### ¿Qué hace?
     Es un **dashboard ejecutivo de métricas financieras** que permite visualizar de forma clara y rápida el rendimiento económico de una empresa.
@@ -506,4 +506,27 @@ Consolidado de `memory/architecture.md`, `documentation.md`, `dx.md`, `maintaina
 - `frontend/package.json` `scripts`: solo `test`/`test:watch`/`test:coverage` (vitest, a nivel unitario).
 
 **Regla:** Agregar un test mínimo de Playwright (o equivalente) que levante ambos servicios (o use `docker compose up`) y verifique que el dashboard renderiza datos reales de `/api/metrics`.
+
+---
+
+## Resumen de verificación (Fase III)
+
+| Punto verificado | Resultado |
+| :--- | :--- |
+| Carpeta de reglas | ✅ `.agents/rules/` (con punto, alineado con `AGENTS.md`) |
+| Formato por archivo (Alcance / Justificación / Guía específica) | ✅ Correcto en los 8 archivos |
+| Estructura: un solo archivo vs. varios | ❌ → ✅ El primer borrador era un único archivo consolidado (`project-guidelines.md`). Se corrigió: se agrupó en 8 archivos separados por tema (`architecture.md`, `api-pagination.md`, `python-quality.md`, `api-naming.md`, `api-documentation.md`, `pre-commit.md`, `integration-testing.md`, `frontend-api-client.md`), y se eliminó el archivo consolidado por quedar redundante. |
+| Cobertura de las 21 reglas de Fase 2 | ⚠️ Parcial — quedó sin archivo propio hasta que se agregó `frontend-api-client.md`; el resto de huecos detectados (ver Fase 2) se cubrieron con los 7 archivos nuevos. |
+Se definieron las tareas de validación propuestas pero no se corrieron. | Commit dedicado | ✅ `979409e Reglas del repositorio` |
+
+## Resumen de verificación (Fase IV)
+
+| Punto verificado | Resultado |
+| :--- | :--- |
+| Estructura modular (`product.md`, `architecture.md`, `conventions.md`, `status.md`, `README.md` índice) | ✅ Correcto |
+| Overview de producto anclado en evidencia | ❌ → ✅ `product.md` describía el producto como "aplicación web **educativa**", una afirmación sin soporte (lo educativo es el ejercicio del repo en 4Geeks Academy, no el propósito del dashboard). Se corrigió: se sacó la palabra "educativa" del resumen. |
+| Stack tecnológico | ✅ Correcto — versiones y dependencias verificadas contra `requirements.txt`/`package.json` |
+| Estado actual (funciona / gaps / prioridades) | ✅ Correcto — incluye dos hallazgos nuevos verificados (rótulo `"2024 - Full Year"` desalineado del año real, `random.seed()` global) |
+| Rechazo de roadmaps inventados | ✅ Correcto — `conventions.md` ("Decisiones no documentadas") y `status.md` ("Prioridades sugeridas") dejan explícito qué no está decidido en vez de inventarlo |
+| Commit dedicado | ✅ `2ee7c1c Memory bank` |
 
