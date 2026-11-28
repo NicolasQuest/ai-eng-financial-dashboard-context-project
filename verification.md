@@ -1,5 +1,9 @@
 # Archivo de verificacion del agente
 
+## Metodología de verificación
+
+Todas las marcas ✅/❌ de este documento (Fases I a IV) se basan en **inspección estática**: lectura de archivos, `grep`, conteo de líneas/funciones y comparación cruzada entre código, tests y documentación. **No se ejecutaron** suites de tests (`pytest`, `npm test`), build, lint ni `docker compose up` en ninguna sesión de verificación — esta sesión no tuvo Docker disponible. Un ✅ significa "coincide con lo que se observa leyendo el código", no "se corrió y pasó". Donde esa distinción importa (por ejemplo, el comportamiento de validación automática de FastAPI/Pydantic ante inputs inválidos), se aclara explícitamente en el hallazgo correspondiente.
+
 ## Fase I — Mapeador de datos del proyecto
   - ***Estructura***
         ai-eng-financial-dashboard-context-project/
@@ -137,7 +141,7 @@
         | `frontend/src/lib/financial-utils.test.ts` | `vitest` | **5 tests:** KPIs, monthly data, formatos. | 
 ---   
 
-## Fase II — Resumen del proyecto
+## Fase II — Hallazgos de ingeniería
 
 ### ¿Qué hace?
     Es un **dashboard ejecutivo de métricas financieras** que permite visualizar de forma clara y rápida el rendimiento económico de una empresa.
@@ -147,7 +151,7 @@
     - Grafica la **evolución mensual** de Ingresos vs Gastos en un gráfico de líneas.
     - Grafica el **margen de beneficio (%)** mes a mes.
     - El backend genera **360 movimientos financieros simulados** (mock) con datos de 12 meses, clasificados por tipo de operación (income/outcome), categoría (suppliers, sales, operational, administrative, others) y tipo de negocio (B2B/B2C).
-    - Expone **9 endpoints REST** que permiten filtrar, agrupar, comparar períodos y detectar alertas de gastos anómalos.
+    - Expone **8 endpoints de métricas** que permiten filtrar, agrupar, comparar períodos y detectar alertas de gastos anómalos, además de `GET /health` como health check.
 
 ---
 
@@ -166,7 +170,7 @@
 
 ```bash
 docker compose up --build
-
+```
 
 | Servicio	            | URL                           |
 |-----------------------|-------------------------------|
@@ -176,7 +180,7 @@ docker compose up --build
 
 ---
 
-## Resumen de verificación (Fase 1)
+## Resumen de verificación (Fase I)
 
 | Punto verificado | Resultado |
 | :--- | :--- |
@@ -186,7 +190,7 @@ docker compose up --build
 | Dependencias frontend (package.json) | ✅ Correcto |
 | Entry points backend (main.py, Dockerfile) | ✅ Correcto |
 | Entry points frontend (main.tsx, App.tsx, vite.config.ts) | ✅ Correcto |
-| 9 endpoints REST (routes.py) | ✅ Correcto |
+| 8 endpoints de métricas + `GET /health` (routes.py) | ✅ Correcto |
 | 360 movimientos mock / 12 meses | ✅ Correcto |
 | Tests backend: 15 (test_routes.py) | ✅ Correcto |
 | Tests frontend: `financial-utils.test.ts` | ❌ → ✅ El agente informó 4, el archivo real tiene 5 `it(...)`. Corregido. |
@@ -194,7 +198,7 @@ docker compose up --build
 
 ---
 
-## Fase 2 — Hallazgos de ingeniería (unificado desde `memory/`)
+## Fase II — Hallazgos de ingeniería (unificado desde `memory/`)
 
 Consolidado de `memory/architecture.md`, `documentation.md`, `dx.md`, `maintainability.md`, `naming.md`, `performance.md`, `testing.md` y `conclusions.md`. Se descartaron duplicados, frases vagas sin archivo/comportamiento concreto, y se completaron los hallazgos que habían quedado truncados en los archivos originales (marcados ✍️). Todo en una sola lista ordenada por prioridad.
 
@@ -212,8 +216,8 @@ Consolidado de `memory/architecture.md`, `documentation.md`, `dx.md`, `maintaina
 | 8 | 🟡 Media | Documentación | Cero comentarios/docstrings en `routes.py` (392 líneas) |
 | 9 | 🟡 Media | DX | `debugpy` queda escuchando en el CMD del Dockerfile aunque no se use |
 | 10 | 🟡 Media | DX | Sin linter Python (`ruff`/`flake8`) en `requirements.txt` |
-| 11 | 🟡 Media | Arquitectura | Solo 1 de 9 endpoints consumido por el frontend |
-| 12 | 🟡 Media | Mantenibilidad | Sin manejo de errores HTTP (siempre 200) |
+| 11 | 🟡 Media | Arquitectura | El frontend solo consume `/api/metrics`; los otros 7 endpoints de métricas no tienen consumidor (`/health` no cuenta, no es una función de dashboard) |
+| 12 | 🟡 Media | Mantenibilidad | `start_date > end_date` no se valida (devuelve 200 vacío); el resto de inputs inválidos sí los valida FastAPI/Pydantic automáticamente |
 | 13 | 🟡 Media | Naming | Pluralización inconsistente de rutas (`/b2b`, `/b2c`) |
 | 14 | 🟡 Media | Testing | Backend sin tests de casos límite |
 | 15 | 🟡 Media | Testing | Tests dependientes de `seed=42` |
@@ -230,16 +234,16 @@ Consolidado de `memory/architecture.md`, `documentation.md`, `dx.md`, `maintaina
 2. **[Arquitectura / Rendimiento] Mock regenerado en cada request (ALTA):** las 9 rutas llaman individualmente a `generate_mock_movements(seed=42)` → hasta 3240 objetos Pydantic creados por carga de página. *Riesgo:* no escala si los datos crecen. *Sugerencia:* generar una sola vez al iniciar la app o cachear con `lru_cache`.
 3. **[Mantenibilidad] `business_type` inconsistente entre endpoints (ALTA):** `/api/metrics` no lo soporta, pero `/summary`, `/categories/top`, `/comparison` y `/alerts` sí; `/b2b` y `/b2c` lo tienen hardcodeado. *Riesgo:* un consumidor de `/api/metrics` espera poder filtrar por tipo de negocio y no puede. *Sugerencia:* añadir `business_type` al endpoint base y evaluar eliminar `/b2b` y `/b2c` (ver #4).
 4. **[Naming / Arquitectura] `/api/metrics/b2b` y `/b2c` duplican la lógica de `/api/metrics` (MEDIA):** confirmé en `routes.py` que `get_b2b_metrics`/`get_b2c_metrics` repiten el mismo `filter_movements` + `ensure_chronological_order` que `get_metrics`, solo agregando un filtro hardcodeado de `business_type`. *Problema:* el resto de endpoints usa `business_type` como query param opcional; crear endpoints separados rompe el patrón REST y duplica código. *Sugerencia:* eliminarlos y usar `/api/metrics?business_type=B2B`.
-5. **[Testing] Cobertura insuficiente de componentes frontend (MEDIA):** solo hay tests de `financial-utils.ts` (5 tests — corregido, ver Fase 1), nada de componentes (`dashboard-header`, `kpi-card`, `kpi-row`, gráficos), ni de estados de carga/error/datos vacíos.
+5. **[Testing] Cobertura insuficiente de componentes frontend (MEDIA):** solo hay tests de `financial-utils.ts` (5 tests — corregido, ver Fase I), nada de componentes (`dashboard-header`, `kpi-card`, `kpi-row`, gráficos), ni de estados de carga/error/datos vacíos.
 6. **[DX] Sin Makefile ni scripts de conveniencia unificados (MEDIA):** no hay comandos únicos para levantar backend/frontend/tests. *Sugerencia:* un `Makefile` con targets `up`, `down`, `test`, `lint`, `backend`, `frontend`.
 7. **[Rendimiento] Sin paginación en ningún endpoint (MEDIA):** los endpoints devuelven listas completas; funciona con 360 registros pero no escala. *Sugerencia:* agregar `offset`/`limit`.
 8. **[Documentación] Cero comentarios/docstrings en `routes.py` (MEDIA):** verifiqué que las 392 líneas tienen 0 líneas de comentario — solo código y modelos Pydantic. *Riesgo:* funciones como `_build_movement` o `detect_outcome_alerts` exigen leer toda la implementación para entender su propósito. *Sugerencia:* añadir docstrings a las funciones públicas y comentarios breves en la lógica no obvia.
 9. **[DX] `debugpy` queda escuchando en el CMD del Dockerfile aunque no se use (MEDIA):** confirmado en `backend/Dockerfile` — el `CMD` arranca `python -m debugpy --listen 0.0.0.0:5678 ...` incondicionalmente. *Sugerencia:* usar un entrypoint script que lo active solo si `DEBUG=true`.
 10. **[DX] Sin linter Python (`ruff`/`flake8`) en `requirements.txt` (MEDIA):** el frontend tiene ESLint, el backend no tiene control de calidad de código equivalente. *Sugerencia:* añadir `ruff` con una configuración básica.
-11. **[Arquitectura] Solo 1 de 9 endpoints consumido por el frontend (MEDIA):** `App.tsx` únicamente llama a `GET /api/metrics`; los otros 8 están testeados pero sin uso real en la UI.
-12. **[Mantenibilidad] Sin manejo de errores HTTP (MEDIA):** ningún endpoint de `routes.py` devuelve 400/404/422; todo responde 200 incluso con filtros fuera de rango.
+11. **[Arquitectura] El frontend solo consume `/api/metrics` (MEDIA):** `App.tsx` únicamente llama a `GET /api/metrics`. De los otros 8 endpoints, 7 son de métricas (`facets`, `summary`, `categories/top`, `comparison`, `alerts`, `b2b`, `b2c`) y están testeados pero sin uso real en la UI; `/health` no cuenta como funcionalidad de dashboard, es un endpoint de infraestructura.
+12. **[Mantenibilidad] `start_date > end_date` no se valida (MEDIA):** ningún endpoint de `routes.py` levanta `HTTPException` explícitamente. Los parámetros tipados (`category`, `operation_type`, `business_type` como `Literal`; `limit`/`threshold` con `ge`/`le`) ya son validados automáticamente por FastAPI/Pydantic y devuelven `422` sin código adicional — no verificado en esta sesión por falta de Docker, pero es el comportamiento estándar. El gap real es que `filter_movements_by_date` no compara `start_date` contra `end_date`, así que un rango invertido devuelve `200` con lista vacía en vez de un error.
 13. **[Naming] Pluralización inconsistente de rutas (MEDIA):** `/facets` y `/categories/top` son plurales; `/b2b` y `/b2c` no siguen el mismo patrón que el resto.
-14. **[Testing] Backend sin casos límite (MEDIA):** no hay tests en `test_routes.py` con `start_date > end_date`, categorías/operation_types inválidos, `limit` extremo, `business_type` inválido, ni `threshold` en 0 o negativo.
+14. **[Testing] Backend sin tests de caso límite (MEDIA):** `test_routes.py` no prueba `start_date > end_date` (gap real, sin validar), ni confirma con un test el `422` que FastAPI/Pydantic debería devolver automáticamente ante `category`/`operation_type`/`business_type` inválidos o `limit`/`threshold` fuera de rango (comportamiento esperado pero no verificado con un test).
 15. **[Testing] Tests dependientes de `seed=42` (MEDIA):** todos los tests de `test_routes.py` dependen de `generate_mock_movements(seed=42)`; si cambia la semilla o la lógica de generación, fallan sin relación directa con el cambio real. *Sugerencia:* usar fixtures con datos fijos en vez de generación aleatoria.
 16. **[Naming] Constantes numéricas "mágicas" sin extraer (BAJA) ✍️:** `OUTCOME_CATEGORIES` sí está extraída como constante, pero otros valores no: movimientos por mes (`30`), probabilidad de income (`random.uniform(0.45, 0.7)`), probabilidad B2B/B2C (`0.55`), rangos de montos (`800-12000`, `500-9000`) y el umbral default de alertas (`0.3`) quedan como literales sueltos en `routes.py`. *Sugerencia:* extraerlos a constantes nombradas al inicio del archivo (ej. `MOVEMENTS_PER_MONTH = 30`, `DEFAULT_ALERT_THRESHOLD = 0.3`).
 17. **[DX] Sin `.dockerignore` en `backend/` ni `frontend/` (BAJA) ✍️:** verificado con `find` que no existe ninguno; los `COPY . .` de ambos Dockerfiles copian todo el contexto (`node_modules/`, `__pycache__/`, `.venv/` si existieran localmente), inflando la imagen. *Sugerencia:* agregar un `.dockerignore` en cada carpeta.
@@ -248,7 +252,7 @@ Consolidado de `memory/architecture.md`, `documentation.md`, `dx.md`, `maintaina
 20. **[Arquitectura] Sin capa de cliente API en frontend (BAJA):** el `fetch` está hardcodeado en `App.tsx`. *Sugerencia:* extraer a `src/lib/api.ts`.
 21. **[Testing] Sin tests de integración/E2E (BAJA):** no existe carpeta `e2e/` ni configuración de Playwright/Cypress en el repo; nada verifica frontend+backend juntos.
 
-### Reglas propuestas (formato Regla / Por qué / Evidencia / Regla, una por hallazgo)
+### Propuestas de reglas (no son convenciones adoptadas; requieren decisión antes de considerarse vigentes — formato Regla / Por qué / Evidencia / Regla, una por hallazgo)
 
 # Regla: Separar `routes.py` en modelos, servicios y rutas
 
@@ -375,25 +379,26 @@ Consolidado de `memory/architecture.md`, `documentation.md`, `dx.md`, `maintaina
 
 # Regla: No dejar un endpoint de backend sin consumidor sin documentar por qué
 
-**Por qué:** 8 de los 9 endpoints del backend están completamente construidos y testeados pero no tienen ningún consumidor real en la UI, lo que deja sin aclarar si son features planeadas, código sobrante, o están pensados para otro cliente.
+**Por qué:** 7 de los 8 endpoints de métricas del backend están completamente construidos y testeados pero no tienen ningún consumidor real en la UI (se excluye `/health`, que no es una función de dashboard), lo que deja sin aclarar si son features planeadas, código sobrante, o están pensados para otro cliente.
 
 **Evidencia:**
 - `frontend/src/App.tsx` línea 16: la única llamada de red del frontend es `fetch(\`${API_BASE_URL}/api/metrics\`)`.
-- `backend/app/routes.py`: `/health`, `/api/metrics/facets`, `/summary`, `/categories/top`, `/comparison`, `/alerts`, `/b2b`, `/b2c` existen y están testeados en `test_routes.py`, pero ninguno se referencia en `frontend/src/`.
+- `backend/app/routes.py`: `/api/metrics/facets`, `/summary`, `/categories/top`, `/comparison`, `/alerts`, `/b2b`, `/b2c` (7 endpoints de métricas) existen y están testeados en `test_routes.py`, pero ninguno se referencia en `frontend/src/`. (`/health` también existe sin consumidor en la UI, pero es un endpoint de infraestructura, no de producto.)
 
 **Regla:** O se conectan esos endpoints a la UI (panel de alertas, gráfico de resumen, etc.), o se agrega una nota en `README.md`/`API.md` explicando que están pensados para otros consumidores.
 
 ---
 
-# Regla: Un input inválido debe devolver un error HTTP, no `200`
+# Regla: Una fecha de inicio posterior a la de fin debe devolver un error HTTP, no `200`
 
-**Por qué:** Todos los endpoints responden `200` sin importar el input, incluso en casos lógicamente inválidos (un rango de fechas que excluye todos los datos, un filtro malformado), por lo que un cliente no puede distinguir "sin datos" de "request inválido".
+**Por qué:** `category`, `operation_type`, `business_type` (tipados como `Literal`) y los límites numéricos (`limit` con `ge=1, le=20`, `threshold` con `ge=0`) ya son validados automáticamente por FastAPI/Pydantic y devuelven `422` ante un valor fuera de rango sin necesitar código adicional — esto no se ejecutó en esta sesión para confirmarlo empíricamente (no hay Docker disponible), pero es el comportamiento estándar de FastAPI con esos tipos. El gap real y sin cubrir es otro: una combinación `start_date > end_date` es individualmente válida en cada campo, así que no dispara ninguna validación de tipo, y `filter_movements_by_date` simplemente devuelve una lista vacía con `200` en vez de señalar que el rango es inválido.
 
 **Evidencia:**
-- `backend/app/routes.py`: no hay ningún `raise HTTPException(...)` en el archivo (`grep -n "HTTPException" backend/app/routes.py` → sin resultados).
-- `backend/tests/test_routes.py`: todos los tests validan `response.status_code == 200`, ninguno cubre un camino 4xx.
+- `backend/app/routes.py`: no hay ningún `raise HTTPException(...)` en el archivo (`grep -n "HTTPException" backend/app/routes.py` → sin resultados), por lo que no hay validación explícita de ningún tipo, incluida la de rango de fechas.
+- `backend/app/routes.py` función `filter_movements_by_date`: filtra con `>=`/`<=` sin comparar `start_date` contra `end_date` entre sí.
+- `backend/tests/test_routes.py`: todos los tests validan `response.status_code == 200`; ninguno prueba un `start_date > end_date` ni confirma el `422` automático de un valor de enum/límite inválido.
 
-**Regla:** Agregar validación que levante `HTTPException(status_code=422, ...)` para casos como `start_date > end_date`, con sus tests correspondientes.
+**Regla:** Agregar una validación explícita (`HTTPException(status_code=422, ...)`) para `start_date > end_date` en los endpoints que aceptan ambos parámetros, con su test correspondiente. Por separado, agregar al menos un test que confirme el `422` automático de FastAPI ante un `category`/`operation_type`/`business_type` inválido o un `limit`/`threshold` fuera de rango, para no depender de un comportamiento no verificado.
 
 ---
 
@@ -516,8 +521,9 @@ Consolidado de `memory/architecture.md`, `documentation.md`, `dx.md`, `maintaina
 | Carpeta de reglas | ✅ `.agents/rules/` (con punto, alineado con `AGENTS.md`) |
 | Formato por archivo (Alcance / Justificación / Guía específica) | ✅ Correcto en los 8 archivos |
 | Estructura: un solo archivo vs. varios | ❌ → ✅ El primer borrador era un único archivo consolidado (`project-guidelines.md`). Se corrigió: se agrupó en 8 archivos separados por tema (`architecture.md`, `api-pagination.md`, `python-quality.md`, `api-naming.md`, `api-documentation.md`, `pre-commit.md`, `integration-testing.md`, `frontend-api-client.md`), y se eliminó el archivo consolidado por quedar redundante. |
-| Cobertura de las 21 reglas de Fase 2 | ⚠️ Parcial — quedó sin archivo propio hasta que se agregó `frontend-api-client.md`; el resto de huecos detectados (ver Fase 2) se cubrieron con los 7 archivos nuevos. |
-Se definieron las tareas de validación propuestas pero no se corrieron. | Commit dedicado | ✅ `979409e Reglas del repositorio` |
+| Cobertura de las 21 reglas de Fase II | ⚠️ Parcial — quedó sin archivo propio hasta que se agregó `frontend-api-client.md`; el resto de huecos detectados (ver Fase II) se cubrieron con los 7 archivos nuevos. |
+| Validación de reglas con tarea real en el repo | ❌ Pendiente — no se ejecutó ninguna (no existe `API.md`, `.pre-commit-config.yaml`, `ruff` en `requirements.txt`, `frontend/src/lib/api.ts` ni paginación en `get_metrics`). Se definieron las tareas de validación propuestas pero no se corrieron: hasta que no se validen, tratar estas reglas como propuestas pendientes, no como convenciones ya adoptadas. |
+| Commit dedicado | ✅ `979409e Reglas del repositorio` (verificado con `git log --oneline`) |
 
 ## Resumen de verificación (Fase IV)
 
@@ -528,5 +534,5 @@ Se definieron las tareas de validación propuestas pero no se corrieron. | Commi
 | Stack tecnológico | ✅ Correcto — versiones y dependencias verificadas contra `requirements.txt`/`package.json` |
 | Estado actual (funciona / gaps / prioridades) | ✅ Correcto — incluye dos hallazgos nuevos verificados (rótulo `"2024 - Full Year"` desalineado del año real, `random.seed()` global) |
 | Rechazo de roadmaps inventados | ✅ Correcto — `conventions.md` ("Decisiones no documentadas") y `status.md` ("Prioridades sugeridas") dejan explícito qué no está decidido en vez de inventarlo |
-| Commit dedicado | ✅ `2ee7c1c Memory bank` |
+| Commit dedicado | ✅ `2ee7c1c Memory bank` (verificado con `git log --oneline`) |
 
