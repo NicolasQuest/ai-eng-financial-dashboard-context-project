@@ -544,6 +544,7 @@ Consolidado de `memory/architecture.md`, `documentation.md`, `dx.md`, `maintaina
 
 | Punto verificado | Resultado |
 | :--- | :--- |
-| Alcance respecto al checklist de "Exploración de la API" (4 bullets: mapear contrato vía `/docs`, contrastar con `fetch` existente, anotar desajustes PM-vs-API resolviéndolos en la spec, rastro opcional) | ❌ → ✅ La 1ª versión incluía secciones de `Comportamiento` (diseño de UI/UX por funcionalidad), `Criterios de aceptación` numerados y `Aspectos transversales` — contenido no pedido por el checklist. Se corrigió: la 2ª versión se acotó a `Contrato` + `Desajuste y resolución propuesta` por funcionalidad, más una referencia breve al patrón `fetch` del frontend — fiel a los 4 bulletpoints.
-Segundo output| ✅ Correcto
+| Alcance respecto al checklist de "Exploración de la API" (4 bullets: mapear contrato vía `/docs`, contrastar con `fetch` existente, anotar desajustes PM-vs-API resolviéndolos en la spec, rastro opcional) | ❌ → ✅ La 1ª versión incluía secciones de `Comportamiento` (diseño de UI/UX por funcionalidad), `Criterios de aceptación` numerados y `Aspectos transversales` — contenido no pedido por el checklist. Se corrigió: la 2ª versión se acotó a `Contrato` + `Desajuste y resolución propuesta` por funcionalidad, más una referencia breve al patrón `fetch` del frontend — correcto y acotado |
+| `frontend/specs/api-types.ts` contra OpenAPI (`/docs` y `backend/app/routes.py`) | ✅ `FacetsResponse`, `AlertEntry`/`AlertsResponse`, `CategoryEntry`/`TopCategoriesResponse` coinciden campo a campo con `MetricsFacets`, `MetricsAlert`, `TopCategoryItem`; sin `any` ni `object`; JSDoc de `period`, `baseline_average` e `increase_ratio` correcto |
+| `frontend/specs/param-types.ts` contra OpenAPI | ✅ Correcto para el alcance pedido (`AlertsParams`: threshold + fechas; `TopCategoriesParams`: operation_type + limit + fechas); rangos/defaults exactos (`threshold >= 0` sin máximo, `limit` 1–20 default 5) |
 
