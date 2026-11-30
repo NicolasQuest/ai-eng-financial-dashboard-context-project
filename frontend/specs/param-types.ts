@@ -20,4 +20,6 @@ export interface TopCategoriesParams extends DateRangeFilter {
   operation_type?: "income" | "outcome";
   /** Maximum number of category entries; valid integers are `1`–`20` (API default: `5`). */
   limit?: number;
+  /** Business line to segment the query by; `B2B` or `B2C`. Omit to include both. */
+  business_type?: "B2B" | "B2C";
 }
