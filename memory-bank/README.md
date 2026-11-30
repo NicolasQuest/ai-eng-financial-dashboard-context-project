@@ -8,7 +8,6 @@ Documentación modular mantenida a partir del código, configuración y pruebas 
 - [Arquitectura y stack](./architecture.md): servicios, tecnologías, dependencias y flujo de datos.
 - [Estado actual y prioridades](./status.md): funcionalidad verificada, gaps y próximos pasos.
 - [Convenciones y decisiones](./conventions.md): prácticas de trabajo y reglas vigentes.
-- [Especificación SSD](./specification.md): contrato API y desajustes de filtros por fecha, alertas y comparativa B2B/B2C.
 
 ## Cómo mantenerlo
 
