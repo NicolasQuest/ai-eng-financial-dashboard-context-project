@@ -4,7 +4,9 @@
 
 Todas las marcas ✅/❌ de este documento (Fases I a IV) se basan en **inspección estática**: lectura de archivos, `grep`, conteo de líneas/funciones y comparación cruzada entre código, tests y documentación. **No se ejecutaron** suites de tests (`pytest`, `npm test`), build, lint ni `docker compose up` en ninguna sesión de verificación — esta sesión no tuvo Docker disponible. Un ✅ significa "coincide con lo que se observa leyendo el código", no "se corrió y pasó". Donde esa distinción importa (por ejemplo, el comportamiento de validación automática de FastAPI/Pydantic ante inputs inválidos), se aclara explícitamente en el hallazgo correspondiente.
 
-## Fase I — Mapeador de datos del proyecto
+## Fase I — Comprender el handover
+
+### Mapeador de datos del proyecto
   - ***Estructura***
         ai-eng-financial-dashboard-context-project/
             │
@@ -141,9 +143,9 @@ Todas las marcas ✅/❌ de este documento (Fases I a IV) se basan en **inspecci
         | `frontend/src/lib/financial-utils.test.ts` | `vitest` | **5 tests:** KPIs, monthly data, formatos. | 
 ---   
 
-## Fase II — Hallazgos de ingeniería
+### Resumen del proyecto
 
-### ¿Qué hace?
+#### ¿Qué hace?
     Es un **dashboard ejecutivo de métricas financieras** que permite visualizar de forma clara y rápida el rendimiento económico de una empresa.
 
     **Funcionalidades principales:**
@@ -155,7 +157,7 @@ Todas las marcas ✅/❌ de este documento (Fases I a IV) se basan en **inspecci
 
 ---
 
-### ¿Cómo se conecta?
+#### ¿Cómo se conecta?
     1. El usuario abre el frontend en `http://localhost:5173`.
     2. `App.tsx` hace un `fetch("/api/metrics")` al backend.
     3. En **desarrollo**, Vite redirige (proxy) las peticiones `/api/*` a `http://backend:8000`.
@@ -164,7 +166,7 @@ Todas las marcas ✅/❌ de este documento (Fases I a IV) se basan en **inspecci
     6. Los contenedores se comunican por **red interna de Docker** (`backend:8000`).
 ---
 
-### ¿Cómo se ejecuta?
+#### ¿Cómo se ejecuta?
 
 #### Opción 1 — Docker Compose (recomendada)
 
@@ -198,7 +200,7 @@ docker compose up --build
 
 ---
 
-## Fase II — Hallazgos de ingeniería (unificado desde `memory/`)
+## Fase II — Hallazgos de ingeniería
 
 Consolidado de `memory/architecture.md`, `documentation.md`, `dx.md`, `maintainability.md`, `naming.md`, `performance.md`, `testing.md` y `conclusions.md`. Se descartaron duplicados, frases vagas sin archivo/comportamiento concreto, y se completaron los hallazgos que habían quedado truncados en los archivos originales (marcados ✍️). Todo en una sola lista ordenada por prioridad.
 
