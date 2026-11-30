@@ -11,15 +11,17 @@ Contratos verificados contra `/docs` (OpenAPI local) y contrastados con `backend
 | Movimientos filtrados del dashboard | `GET /api/metrics` | `DateRangeFilter` (`start_date`, `end_date`) | Array de `FinancialMovement` (tipo existente en `frontend/src/lib/financial-types.ts`) |
 | Rango global y facetas | `GET /api/metrics/facets` | Sin parámetros | `FacetsResponse` |
 
-`DateRangeFilter.start_date` y `end_date` son strings opcionales `YYYY-MM-DD`, ambos inclusivos. Si se omite un campo, ese lado queda sin límite. `/api/metrics` también acepta `category` (`suppliers|sales|operational|administrative|others`) y `operation_type` (`income|outcome`), pero no forman parte del filtro solicitado. `FacetsResponse.min_date` y `max_date` usan `YYYY-MM-DD` y refieren al dataset completo; las facetas no aceptan parámetros de query.
+`DateRangeFilter.start_date` y `end_date` son strings opcionales `YYYY-MM-DD`, ambos inclusivos. Si se omite un campo, ese lado queda sin límite; por tanto, un único input se especifica como un filtro unilateral: solo `start_date` limita desde esa fecha en adelante, y solo `end_date` limita hasta esa fecha. No es necesario completar ni inferir el otro extremo. `/api/metrics` también acepta `category` (`suppliers|sales|operational|administrative|others`) y `operation_type` (`income|outcome`), pero no forman parte del filtro solicitado. `FacetsResponse.min_date` y `max_date` usan `YYYY-MM-DD` y refieren al dataset completo; las facetas no aceptan parámetros de query.
 
 ### Casos límite y salida de UI esperada
 
 1. **Sin fechas:** `GET /api/metrics` sin `start_date`/`end_date`; se reciben todos los movimientos disponibles. La referencia de rango sigue indicando `min_date`–`max_date` global.
    - UI: “Mostrando todos los datos · Rango disponible: 2025-01-03 – 2025-12-28”. (Fechas solo ilustrativas.)
-2. **Rango válido sin movimientos:** se envía un rango con formato correcto, pero no hay movimientos coincidentes; API responde `200` con `[]`.
+2. **Un solo input de fecha:** se envía únicamente `start_date=2025-06-01` (o, equivalentemente, únicamente `end_date=2025-06-30`); el límite omitido no se añade a la query y el filtro queda abierto por ese lado.
+   - UI: “Desde 2025-06-01 · Sin fecha de fin” (o “Sin fecha de inicio · Hasta 2025-06-30”); los datos reflejan el límite unilateral inclusivo.
+3. **Rango válido sin movimientos:** se envía un rango con formato correcto, pero no hay movimientos coincidentes; API responde `200` con `[]`.
    - UI: “No hay datos para el rango seleccionado (2026-01-01 – 2026-01-31)”. No tratarlo como error de red.
-3. **Fecha malformada:** por ejemplo `start_date=2026-13-40`; FastAPI responde `422` por validación.
+4. **Fecha malformada:** por ejemplo `start_date=2026-13-40`; FastAPI responde `422` por validación.
    - UI: “No se pudo aplicar el rango de fechas. Comprueba que las fechas sean válidas.”
 
 ## 2. Alertas de anomalías
