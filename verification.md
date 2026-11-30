@@ -538,3 +538,12 @@ Consolidado de `memory/architecture.md`, `documentation.md`, `dx.md`, `maintaina
 | Rechazo de roadmaps inventados | ✅ Correcto — `conventions.md` ("Decisiones no documentadas") y `status.md` ("Prioridades sugeridas") dejan explícito qué no está decidido en vez de inventarlo |
 | Commit dedicado | ✅ `2ee7c1c Memory bank` (verificado con `git log --oneline`) |
 
+---
+
+## Resumen de verificación (Especificación SSD)
+
+| Punto verificado | Resultado |
+| :--- | :--- |
+| Alcance respecto al checklist de "Exploración de la API" (4 bullets: mapear contrato vía `/docs`, contrastar con `fetch` existente, anotar desajustes PM-vs-API resolviéndolos en la spec, rastro opcional) | ❌ → ✅ La 1ª versión incluía secciones de `Comportamiento` (diseño de UI/UX por funcionalidad), `Criterios de aceptación` numerados y `Aspectos transversales` — contenido no pedido por el checklist. Se corrigió: la 2ª versión se acotó a `Contrato` + `Desajuste y resolución propuesta` por funcionalidad, más una referencia breve al patrón `fetch` del frontend — fiel a los 4 bulletpoints.
+Segundo output| ✅ Correcto
+
