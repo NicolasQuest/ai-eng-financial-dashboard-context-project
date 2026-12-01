@@ -15,13 +15,12 @@
 
 ## Media
 
-### SEC-002 — CORS permite cualquier origen, método y encabezado
+### SEC-002 — ✅ Resuelto: CORS permite solo orígenes de desarrollo explícitos
 
 - **Regla:** `python-fastapi-web-server-security.md`, `FASTAPI-CORS-001` (CORS explícito y de mínimo privilegio).
-- **Ubicación:** `backend/app/main.py:8-12`.
-- **Evidencia:** `allow_origins=["*"]`, `allow_credentials=True`, `allow_methods=["*"]` y `allow_headers=["*"]`.
-- **Impacto:** política más amplia de lo necesario. CORS no sustituye autenticación ni autorización; el riesgo práctico depende de los datos, la autenticación y el uso del API desde navegadores.
-- **Corrección propuesta:** definir orígenes confiables por entorno, limitar métodos y encabezados a los requeridos y mantener `allow_credentials` desactivado salvo necesidad comprobada.
+- **Ubicación:** `backend/app/main.py:9-15`.
+- **Corrección:** allowlist limitada a `http://localhost:5173` y `http://127.0.0.1:5173`; credenciales desactivadas; métodos y encabezados permitidos restringidos.
+- **Validación pendiente:** agregar pruebas para ambos orígenes permitidos y para el rechazo de un origen no permitido en `backend/tests/`.
 
 ### SEC-003 — El contenedor del backend ejecuta Uvicorn con recarga y depurador
 
