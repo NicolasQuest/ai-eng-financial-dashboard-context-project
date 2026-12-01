@@ -15,4 +15,4 @@ app.add_middleware(
     allow_headers=["Accept", "Content-Type"],
 )
 app.include_router(router)
-app.include_router(router)
+
