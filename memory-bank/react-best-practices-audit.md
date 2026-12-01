@@ -1,0 +1,5 @@
+frontend/src/App.tsx:4-5 — Los dos componentes de gráficos se importan de forma estática; estos cargan Recharts en el bundle inicial. Considerar carga diferida con `React.lazy`/`Suspense` para los gráficos, manteniendo un fallback. Regla: `rules/bundle-dynamic-imports.md`.
+
+frontend/src/components/dashboard/income-outcome-chart.tsx:5-14 — Importación estática de Recharts, incluyendo componentes usados para renderizar el gráfico. Si se difiere este componente desde `App.tsx`, Recharts también podrá quedar fuera de la carga inicial. Regla: `rules/bundle-dynamic-imports.md`.
+
+frontend/src/components/dashboard/profit-percent-chart.tsx:4-13 — Importación estática de Recharts; diferir este gráfico junto con el otro permitiría excluir la librería de la carga inicial. Regla: `rules/bundle-dynamic-imports.md`.
