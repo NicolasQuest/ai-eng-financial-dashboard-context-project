@@ -1,6 +1,13 @@
 {
   "version": 2,
   "skills": {
+    "design-mobile-apps": {
+      "source": "designed-by-ai/skills",
+      "commit": "f47b51b1bccec1eb6394709edd0230db0c32863f",
+      "sourceType": "github",
+      "skillPath": "skills/design-mobile-apps/SKILL.md",
+      "computedHash": "ef64eb13dcd896f2c264aced259581b42d67b907860f18e714ae0a6fb695aac9"
+    },
     "security-best-practices": {
       "source": "openai/skills",
       "commit": "49f948faa9258a0c61caceaf225e179651397431",
